@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.egg-info/
+build/
+# Bootstrap installs the shared skill in each client's discovery directory.
+/.agents/skills/today/SKILL.md
+/.claude/skills/today/SKILL.md
+/.agents/skills/eod/SKILL.md
+/.claude/skills/eod/SKILL.md
+/.agents/skills/aside/SKILL.md
+/.claude/skills/aside/SKILL.md
+/.agents/skills/everyone/SKILL.md
+/.claude/skills/everyone/SKILL.md
+/.codex/agents/workplace_researcher.toml
+/.claude/agents/workplace_researcher.md
+/proj/*/repo/
+/proj/*/connections.local.json
+/.mcp.json
+/.codex/config.toml
