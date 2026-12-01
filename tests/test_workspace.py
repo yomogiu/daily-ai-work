@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -69,6 +70,21 @@ class WorkspaceTests(unittest.TestCase):
         rows = sessions.snapshot()
         self.assertEqual(len(rows), 2)
         self.assertEqual({r["project"]: r["state"] for r in rows}, {"proj1":"completed", "proj2":"running"})
+
+    def test_status_refresh_keeps_project_and_cited_result_until_cleared(self):
+        worker = ("codex", "research", "Trace a finding")
+        link = "[[commands/aside/transcripts/test-run]]"
+        sessions.observe(*worker, "running", parent="p", project="docs", result=None)
+        sessions.observe(*worker, "completed", parent="p", result=link)
+        sessions.observe(*worker, "completed", parent="p")
+        row, = sessions.snapshot()
+        self.assertEqual((row["state"], row["project"], row["result"]), ("completed", "docs", link))
+
+        sessions.observe(*worker, "running", parent="p", project=None, result=None)
+        sessions.observe(*worker, "interrupted", parent="p")
+        row, = sessions.snapshot(stale_after=timedelta(0))
+        self.assertEqual((row["state"], row["project"], row["result"], row["stale"]),
+                         ("interrupted", None, None, False))
 
     def test_graph_pages_scopes_continuation_and_writes(self):
         proj = projects.scaffold("p")

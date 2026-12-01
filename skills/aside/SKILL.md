@@ -13,11 +13,14 @@ question and permitted sources. Give it enough context to return usable
 citations. If the runtime cannot dispatch, record the blocker and report it.
 
 On successful dispatch use sessions.observe(client, native_id, task, "running",
-project=slug, parent=parent_id) with the actual returned handle and stable owning session ID. If the parent has no native ID, retain the unique aside run ID as the registry parent for this launch. Log the dispatch
+project=slug, parent=parent_id, result=None) with the actual returned handle and stable owning session ID. Clearing the result starts the new assignment cleanly if the worker handle is reused. If the parent has no native ID, retain the unique aside run ID as the registry parent for this launch. Log the dispatch
 and finish the command with a saved handoff and the handle. Return control
 to the foreground. On notification, record the cited findings in the same
-run using workvault.record and update sessions.observe with the terminal state,
-result summary or vault reference. A failed or interrupted child is a distinct
-outcome. In Claude, use native ListAgents and SendMessage to reach an existing
+run using workvault.record with the researcher's source references. Update
+sessions.observe using the original client, worker handle and parent. Include
+a short finding or blocker and the link `[[commands/aside/transcripts/<run-key>]]`
+in the result so /everyone can lead back to the evidence. Use `completed`,
+`failed` or `interrupted` according to the native outcome.
+In Claude, use native ListAgents and SendMessage to reach an existing
 user-designated peer when requested; verify the target and send only the
 authorized question or summary. Keep separate client IDs for separate sessions.
