@@ -12,4 +12,4 @@ dependencies = ["pywin32; sys_platform == 'win32'"]
 graph = ["azure-identity>=1.17,<2", "requests>=2.32,<3"]
 
 [tool.setuptools]
-py-modules = ["office_live", "today", "workvault", "projects", "sessions", "graph_work"]
+py-modules = ["office_live", "today", "workvault", "projects", "sessions", "graph_work", "chat_review"]

@@ -137,16 +137,22 @@ def record(run, kind, summary, *, project=None, sources=()):
 
 
 def mail_window(scope, first_start, end):
-    """Freeze the first baseline even if the first review is interrupted for days."""
-    folder = vault_path("commands", "_mail", validate_slug(scope))
-    baseline = vault_path("commands", "_mail", scope, "baseline.json")
+    return review_start("_mail", scope, first_start, end)
+
+
+def review_start(collection, scope, first_start, end):
+    """Freeze the first baseline and resume from completed reviews of this source."""
+    if collection not in {"_mail", "_chat"}:
+        raise ValueError("Unknown review collection")
+    folder = vault_path("commands", collection, validate_slug(scope))
+    baseline = vault_path("commands", collection, scope, "baseline.json")
     create_once(baseline, json.dumps(first_start.isoformat()))
     start = datetime.fromisoformat(json.loads(baseline.read_text(encoding="utf-8")))
     for receipt in folder.glob("*.review.json"):
         data = json.loads(receipt.read_text(encoding="utf-8"))
         start = max(start, datetime.fromisoformat(data["end"]))
     if start > end:
-        raise ValueError("Mail checkpoint is ahead of workstation time.")
+        raise ValueError("Review checkpoint is ahead of workstation time.")
     return start
 
 
@@ -161,7 +167,21 @@ def stage_mail(run, scope, start, end, count):
     record(run, "coverage", f"Fetched {count} mail items from {coverage['start']} through {coverage['end']}.")
 
 
-def finish_run(run, output, *, reviewed_mail=False):
+def plan_chat(run, project, target, first_start, end):
+    """Freeze this run's review interval for one configured conversation."""
+    transcript = _transcript(run)
+    if not transcript.is_file():
+        raise ValueError("Unknown command run")
+    scope = source_hash(json.dumps([project, target], sort_keys=True))
+    path = transcript.with_suffix(f".{scope}.chat.json")
+    if not path.is_file():
+        start = review_start("_chat", scope, first_start, end)
+        plan = dict(project=project, **target, scope=scope, start=start.isoformat(), end=end.isoformat())
+        create_once(path, json.dumps(plan))
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def finish_run(run, output, *, reviewed_mail=False, reviewed_chats=()):
     """Persist the inline output before acknowledging a fully reviewed mail batch."""
     transcript = _transcript(run)
     if not transcript.is_file() or not isinstance(output, str) or not output.strip():
@@ -173,9 +193,16 @@ def finish_run(run, output, *, reviewed_mail=False):
     coverage = None
     if reviewed_mail:
         coverage = json.loads(transcript.with_suffix(".mail.json").read_text(encoding="utf-8"))
+    chat_windows = []
+    for scope in sorted(set(reviewed_chats)):
+        if not re.fullmatch(r"[a-f0-9]{64}", scope):
+            raise ValueError("Use the scope from a planned chat review.")
+        chat_windows.append(json.loads(transcript.with_suffix(f".{scope}.chat.json").read_text(encoding="utf-8")))
     if not create_once(path, output) and path.read_bytes() != output.encode():
         raise ValueError("This run already has a different output.")
     status = "Output saved; mail review " + ("complete." if reviewed_mail else "unacknowledged.")
+    if chat_windows:
+        status += " Reviewed chat scopes: " + ", ".join(w["scope"] for w in chat_windows)
     finished = [row for row in events(run) if row["kind"] == "finished"]
     if not finished:
         record(run, "finished", status, sources=[relative])
@@ -184,6 +211,9 @@ def finish_run(run, output, *, reviewed_mail=False):
     if coverage:
         receipt = vault_path("commands", "_mail", validate_slug(coverage["scope"]), key + ".review.json")
         create_once(receipt, json.dumps(dict(**coverage, run=run, output=relative)))
+    for window in chat_windows:
+        receipt = vault_path("commands", "_chat", window["scope"], key + ".review.json")
+        create_once(receipt, json.dumps(dict(**window, run=run, output=relative)))
     return relative
 
 

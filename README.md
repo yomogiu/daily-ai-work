@@ -74,9 +74,14 @@ are excluded from task discovery. Legacy `Today Inbox/` task notes retain
 their source-based deduplication. Keep capture metadata when moving or
 completing a note.
 
-At EOD the agent uses available authorized chat and meeting connections or
-supplied exports and records coverage gaps. Bootstrap configures Outlook
-COM. Slack/Teams live access depends on connections available to the agent.
+Both morning and evening reviews read configured Slack channels and Teams
+chats/channels alongside Outlook and vault tasks. Each project conversation
+has its own checkpoint shared between the two commands. A partial review
+retries from its last successful checkpoint. Slack uses the agent's signed-in
+Slack connector; Teams uses delegated Graph access. Configure the workspaces
+and conversation IDs in each project's `connections.local.json`. Each brief
+reports actual coverage, including unavailable or unconfigured providers.
+EOD also reviews accessible meetings and supplied transcripts.
 The vault keeps actual meeting transcripts, task summaries and run outputs.
 Mail bodies and chat threads remain at their sources.
 

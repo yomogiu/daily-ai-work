@@ -10,13 +10,11 @@ root AGENTS.md. Begin an eod run. Read `today.vault_tasks()` and
 `today.mail_since_review(run)`. Review every header and any necessary
 `today.mail_excerpt(entry_id, folder_id=folder_id)` pages as for a morning run.
 
-Review today's project meetings and chat activity through available authorized
-work connections or supplied exports. Enumerate `projects.configured_projects()`
-and load each binding. Use the project chats/channels with `graph_work.Graph`
-and the Slack user connection; include in-scope thread replies. Use the Graph
-calendar once per account for the local day and match meetings to project
-evidence. Use its transcript helpers for authorized meetings. Connection
-instructions and scope boundaries are in docs/connections.md. Also check existing project meeting notes.
+Run the **Chat review** procedure in docs/connections.md for every configured
+project, independently of Outlook. Retain the fully reconciled chat scope IDs.
+Review today's project meetings using the Graph calendar once per account for
+the local day and match meetings to project evidence. Use its transcript helpers
+for authorized meetings. Also check existing project meeting notes.
 Use actual transcripts when available. Store them with
 `workvault.store_meeting(project, stable_meeting_ref, title, transcript)`.
 If a meeting has only a calendar listing, record the coverage gap. If a
@@ -31,7 +29,7 @@ others. Never treat an unavailable chat feed as an empty one.
 
 Save an inline closeout with project changes, outstanding P1/P2 work, P3
 follow-ups, source coverage and tomorrow's first action. Use
-`workvault.finish_run(run, output, reviewed_mail=...)`. A complete, durably
+`workvault.finish_run(run, output, reviewed_mail=mail_ok, reviewed_chats=chat_scopes)`. A complete, durably
 reconciled mail review advances the shared checkpoint even if a chat source
 was unavailable. A partial mail review keeps it in place. Show the full
 closeout inline and link its saved output.

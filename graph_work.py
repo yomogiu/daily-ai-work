@@ -1,5 +1,6 @@
 """Project-scoped Microsoft Graph operations using the signed-in user's account."""
 import os
+from datetime import timedelta, timezone
 from html import escape
 from urllib.parse import quote, urlsplit
 from uuid import UUID
@@ -90,10 +91,22 @@ class Graph:
             url = page.get("@odata.nextLink")
             params = {}
 
-    def chat_messages(self, chat):
+    def chat_messages(self, chat, *, start=None, end=None):
         if chat not in self.bindings["teams_chats"]:
             raise ValueError("Chat is outside this project's configured chats.")
-        return self._pages("teams_chat", f"/chats/{_segment(chat)}/messages", **{"$top": 50})
+        params = {"$top": 50}
+        if start is not None or end is not None:
+            if start is None or end is None or start.utcoffset() is None or end.utcoffset() is None or end < start:
+                raise ValueError("Supply an offset-aware review interval.")
+            # Graph supports strict gt/lt. Overlap the lower edge, round the upper
+            # edge up, and apply exact half-open bounds in the review helper.
+            lower = (start - timedelta(milliseconds=1)).astimezone(timezone.utc)
+            upper = (end + timedelta(milliseconds=1)).astimezone(timezone.utc)
+            low = lower.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            high = upper.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            params.update({"$orderby": "lastModifiedDateTime desc",
+                           "$filter": f"lastModifiedDateTime gt {low} and lastModifiedDateTime lt {high}"})
+        return self._pages("teams_chat", f"/chats/{_segment(chat)}/messages", **params)
 
     def channel_messages(self, team, channel, *, replies_to=None):
         if {"team": team, "channel": channel} not in self.bindings["teams_channels"]:
@@ -102,6 +115,17 @@ class Graph:
         if replies_to:
             url += f"/{_segment(replies_to)}/replies"
         return self._pages("teams_channel", url)
+
+    def channel_thread_messages(self, team, channel):
+        """Stream roots and expanded replies, including all continuation pages."""
+        if {"team": team, "channel": channel} not in self.bindings["teams_channels"]:
+            raise ValueError("Channel is outside this project's configured channels.")
+        path = f"/teams/{_segment(team)}/channels/{_segment(channel)}/messages"
+        for root in self._pages("teams_channel", path, **{"$expand": "replies", "$top": 50}):
+            yield root
+            yield from root["replies"]
+            if root.get("replies@odata.nextLink"):
+                yield from self._pages("teams_channel", root["replies@odata.nextLink"])
 
     def sharepoint_children(self, folder=None):
         site = _segment(self.bindings["sharepoint_site"])
