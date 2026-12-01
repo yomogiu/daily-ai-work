@@ -13,6 +13,11 @@ access. Start a new session in this checkout. In Codex use **`$today`**,
 **`/eod`**, **`/aside`**, or **`/everyone`**. On macOS or Linux,
 `python3 bootstrap.py --vault PATH` sets up the vault portion.
 
+## Workflow diagrams
+
+- [How the four workplace commands fit together](docs/workflows.md)
+- [Daily reviews with `/today` and `/eod`](docs/workflows.md#daily-reviews)
+
 ## Projects and research sessions
 
 Create a project with `python bootstrap.py --project proj1`. Its
